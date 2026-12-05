@@ -1,0 +1,7 @@
+# Sürümler 4. haftada "pip freeze" çıktısına bakılarak kilitlenecek (örn. pandas==x.y.z)
+customtkinter
+pandas
+matplotlib
+openpyxl
+reportlab
+pytest

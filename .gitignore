@@ -1,0 +1,16 @@
+# Sanal ortam (şartname: repoda OLMAYACAK)
+.venv/
+venv/
+
+# Python önbellekleri
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Her bilgisayarın kendi veritabanı ve log dosyası
+*.db
+logs/
+
+# Editör dosyaları
+.idea/
+.vscode/
