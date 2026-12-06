@@ -17,7 +17,7 @@ VARSAYILAN_DB: Path = PROJE_KOKU / "fintrack.db"
 
 log = get_logger(__name__)
 
-# Tablolar ortak sözleşmedeki gibi (plan dokümanı). Sütun adını değiştirmeden önce Ezgi'ye haber ver.
+# Tablo yapısı: sütun adları değişirse bu tabloları kullanan sorgular da güncellenmelidir.
 TABLOLAR: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS kullanicilar (
