@@ -2,13 +2,14 @@
 import sys
 
 from src.data.database import VeritabaniHatasi, veritabani_hazirla
+from src.ui.ana_pencere import AnaPencere
 from src.utils.logger import get_logger
 
 log = get_logger(__name__)
 
 
 def main() -> int:
-    """Veritabanını hazırlar. Başarılıysa 0, hata olursa 1 döndürür (çıkış kodu)."""
+    """Veritabanını hazırlar, pencereyi açar. Başarılıysa 0, hata olursa 1 döndürür (çıkış kodu)."""
     try:
         veritabani_hazirla()
     except VeritabaniHatasi as hata:
@@ -16,8 +17,8 @@ def main() -> int:
         print(f"Hata: {hata} Ayrıntılar logs/fintrack.log dosyasında.")
         return 1
 
-    log.info("Veritabanı hazır.")
-    print("FinTrack: veritabanı hazır. (Arayüz henüz eklenmedi.)")
+    log.info("Uygulama başlatılıyor.")
+    AnaPencere().mainloop()
     return 0
 
 
