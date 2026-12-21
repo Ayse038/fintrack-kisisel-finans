@@ -4,6 +4,7 @@ from typing import Optional
 import customtkinter as ctk
 
 from src.ui.giris_ekrani import GirisEkrani
+from src.ui.islem_ekrani import IslemEkrani
 
 # --- Ayarlar ---
 PENCERE_BASLIGI: str = "FinTrack - Kişisel Finans Yönetim ve Analiz Sistemi"
@@ -46,10 +47,10 @@ class AnaPencere(ctk.CTk):
     def _giris_basarili(self, kullanici_id: int, kullanici_adi: str) -> None:
         self.kullanici_id = kullanici_id
         self.kullanici_adi = kullanici_adi
-        self._ekrani_degistir(self._ana_ekran_olustur(kullanici_adi))
+        self._ekrani_degistir(self._ana_ekran_olustur(kullanici_id, kullanici_adi))
 
-    def _ana_ekran_olustur(self, kullanici_adi: str) -> ctk.CTkFrame:
-        """Giriş sonrası ekran iskeleti. İşlem, bütçe, rapor ekranları sonraki haftalarda eklenecek."""
+    def _ana_ekran_olustur(self, kullanici_id: int, kullanici_adi: str) -> ctk.CTkFrame:
+        """Giriş sonrası ekran: üstte karşılama şeridi, altında işlem ekranı (bütçe/rapor sonra eklenecek)."""
         ekran = ctk.CTkFrame(self)
 
         ust_serit = ctk.CTkFrame(ekran)
@@ -59,5 +60,5 @@ class AnaPencere(ctk.CTk):
         ctk.CTkButton(ust_serit, text="Çıkış", width=80,
                       command=self._giris_ekranini_goster).pack(side="right", padx=12, pady=10)
 
-        ctk.CTkLabel(ekran, text="İşlemler, bütçe ve raporlar yakında burada olacak.").pack(expand=True)
+        IslemEkrani(ekran, kullanici_id).pack(fill="both", expand=True, padx=12, pady=(0, 12))
         return ekran
