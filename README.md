@@ -112,9 +112,9 @@ fintrack-kisisel-finans/
 - [x] Kayıt ve giriş sistemi
 - [x] Giriş ekranı ve ana pencere iskeleti
 - [x] Gelir/gider ekleme, silme, güncelleme, listeleme (arayüzsüz kısmı)
-- [ ] İşlem ekranı
-- [ ] Kategori yönetimi
-- [ ] Bütçe limiti sistemi
+- [x] İşlem ekranı
+- [x] Kategori yönetimi
+- [x] Bütçe limiti sistemi
 - [ ] Raporlar ve grafikler
 - [ ] Filtreleme
 - [ ] Excel ve PDF dışa aktarma
