@@ -1,44 +1,56 @@
-import sqlite3
-
-from src.data.kisi2_sorgular import _baglan
+from src.data.database import baglanti_ac
 
 
 def kategorileri_getir(db_yolu, kullanici_id):
-    with _baglan(db_yolu) as b:
+    with baglanti_ac(db_yolu) as b:
         return b.execute(
-            "SELECT id, ad, tur FROM kategoriler WHERE kullanici_id = ? ORDER BY tur, ad",
-            (kullanici_id,),
+            "SELECT id, ad, tur FROM kategoriler ORDER BY tur, ad"
         ).fetchall()
 
 
 def kategori_ekle(db_yolu, kullanici_id, ad, tur):
     ad = ad.strip()
+
     if not ad:
         raise ValueError("Kategori adı boş olamaz.")
+
     if tur not in ("gelir", "gider"):
-        raise ValueError("Tür 'gelir' veya 'gider' olmalı.")
-    mevcut = kategorileri_getir(db_yolu, kullanici_id)
-    if any(a.casefold() == ad.casefold() and t == tur for _, a, t in mevcut):
-        raise ValueError("Bu kategori zaten var.")
-    with _baglan(db_yolu) as b, b:
+        raise ValueError("Geçersiz kategori türü.")
+
+    with baglanti_ac(db_yolu) as b:
+        mevcut = b.execute(
+            "SELECT ad, tur FROM kategoriler"
+        ).fetchall()
+
+        if any(a.casefold() == ad.casefold() and t == tur
+               for a, t in mevcut):
+            raise ValueError("Bu kategori zaten var.")
+
         b.execute(
-            "INSERT INTO kategoriler (kullanici_id, ad, tur) VALUES (?, ?, ?)",
-            (kullanici_id, ad, tur),
+            "INSERT INTO kategoriler (ad, tur) VALUES (?, ?)",
+            (ad, tur)
         )
 
 
 def kategori_sil(db_yolu, kullanici_id, kategori_id):
-    try:
-        with _baglan(db_yolu) as b, b:
-            sayi = b.execute(
-                "SELECT COUNT(*) FROM islemler WHERE kategori_id = ? AND kullanici_id = ?",
-                (kategori_id, kullanici_id),
-            ).fetchone()[0]
-            if sayi:
-                raise ValueError(f"Bu kategoride {sayi} işlem var, silinemez.")
-            b.execute(
-                "DELETE FROM kategoriler WHERE id = ? AND kullanici_id = ?",
-                (kategori_id, kullanici_id),
-            )
-    except sqlite3.IntegrityError as hata:
-        raise ValueError("Kategori başka bir kayıtta kullanılıyor, silinemez.") from hata
+    with baglanti_ac(db_yolu) as b:
+        sayi = b.execute(
+            "SELECT COUNT(*) FROM islemler WHERE kategori_id = ?",
+            (kategori_id,)
+        ).fetchone()[0]
+
+        if sayi:
+            raise ValueError("Bu kategoride işlem var, silinemez.")
+
+        butce = b.execute(
+            "SELECT COUNT(*) FROM butceler WHERE kategori_id = ?",
+            (kategori_id,)
+        ).fetchone()[0]
+
+        if butce:
+            raise ValueError("Bu kategori bütçede kullanılıyor.")
+
+        b.execute(
+            "DELETE FROM kategoriler WHERE id = ?",
+            (kategori_id,)
+        )
