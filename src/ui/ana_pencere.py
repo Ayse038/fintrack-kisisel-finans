@@ -3,6 +3,7 @@ from typing import Optional
 
 import customtkinter as ctk
 
+from src.ui.butce_ekrani import ButceEkrani
 from src.ui.giris_ekrani import GirisEkrani
 from src.ui.islem_ekrani import IslemEkrani
 
@@ -13,6 +14,8 @@ MIN_GENISLIK: int = 700
 MIN_YUKSEKLIK: int = 500
 TEMA_MODU: str = "System"      # "System", "Light" veya "Dark"
 RENK_TEMASI: str = "blue"
+SEKME_ISLEMLER: str = "İşlemler"
+SEKME_BUTCE: str = "Bütçe"
 # ---------------
 
 
@@ -49,8 +52,14 @@ class AnaPencere(ctk.CTk):
         self.kullanici_adi = kullanici_adi
         self._ekrani_degistir(self._ana_ekran_olustur(kullanici_id, kullanici_adi))
 
+    @staticmethod
+    def _sekme_degisti(sekmeler: ctk.CTkTabview, butce_ekrani: ButceEkrani) -> None:
+        """Bütçe sekmesi açılınca, işlem sekmesinde yapılan değişiklikler görünsün diye yenilenir."""
+        if sekmeler.get() == SEKME_BUTCE:
+            butce_ekrani.yenile()
+
     def _ana_ekran_olustur(self, kullanici_id: int, kullanici_adi: str) -> ctk.CTkFrame:
-        """Giriş sonrası ekran: üstte karşılama şeridi, altında işlem ekranı (bütçe/rapor sonra eklenecek)."""
+        """Giriş sonrası ekran: üstte karşılama şeridi, altında İşlemler ve Bütçe sekmeleri (rapor sonra eklenecek)."""
         ekran = ctk.CTkFrame(self)
 
         ust_serit = ctk.CTkFrame(ekran)
@@ -60,5 +69,9 @@ class AnaPencere(ctk.CTk):
         ctk.CTkButton(ust_serit, text="Çıkış", width=80,
                       command=self._giris_ekranini_goster).pack(side="right", padx=12, pady=10)
 
-        IslemEkrani(ekran, kullanici_id).pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        sekmeler = ctk.CTkTabview(ekran, command=lambda: self._sekme_degisti(sekmeler, butce_ekrani))
+        sekmeler.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        IslemEkrani(sekmeler.add(SEKME_ISLEMLER), kullanici_id).pack(fill="both", expand=True)
+        butce_ekrani = ButceEkrani(sekmeler.add(SEKME_BUTCE), kullanici_id)
+        butce_ekrani.pack(fill="both", expand=True)
         return ekran

@@ -5,12 +5,14 @@ formu gösterir, hataları yakalar ve kullanıcıya mesaj olarak iletir.
 """
 from datetime import date
 from tkinter import messagebox
-from typing import Any
+from typing import Any, Optional
 
 import customtkinter as ctk
 
+from src.core.butce import ButceHatasi, kategori_butce_uyarisi
 from src.core.islemler import IslemHatasi, islem_ekle, islem_sil, islemleri_getir
 from src.data.database import VeritabaniHatasi, kategori_secenekleri
+from src.utils.bicimlendirme import tutar_yaz
 from src.utils.logger import get_logger
 
 # --- Ayarlar ---
@@ -21,16 +23,11 @@ GELIR_RENGI: str = "#2e8b57"
 GIDER_RENGI: str = "#d9534f"
 HATA_RENGI: str = "#d9534f"
 BASARI_RENGI: str = "#2e8b57"
+UYARI_RENGI: str = "#e08e0b"
 DB_HATA_MESAJI: str = "Veritabanı hatası oluştu. Ayrıntılar logs/fintrack.log dosyasında."
 # ---------------
 
 log = get_logger(__name__)
-
-
-def tutar_yaz(tutar: float) -> str:
-    """1234.5 -> '1.234,50 ₺' (Türkçe yazım)."""
-    metin = f"{tutar:,.2f}"  # 1,234.50
-    return metin.replace(",", "_").replace(".", ",").replace("_", ".") + " ₺"
 
 
 class IslemEkrani(ctk.CTkFrame):
@@ -91,8 +88,8 @@ class IslemEkrani(ctk.CTkFrame):
         self._liste = ctk.CTkScrollableFrame(sag)
         self._liste.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 8))
 
-    def _mesaj_goster(self, metin: str, hata: bool = True) -> None:
-        self._mesaj.configure(text=metin, text_color=HATA_RENGI if hata else BASARI_RENGI)
+    def _mesaj_goster(self, metin: str, renk: str = HATA_RENGI) -> None:
+        self._mesaj.configure(text=metin, text_color=renk)
 
     # ---------- Kategori listesi ----------
     def _tur_degisti(self, _secim: str) -> None:
@@ -123,15 +120,10 @@ class IslemEkrani(ctk.CTkFrame):
             self._mesaj_goster("Önce bir kategori seçmelisin.")
             return
 
+        tur = self._tur.get().lower()
+        tarih = self._tarih.get().strip()
         try:
-            islem_ekle(
-                self._kullanici_id,
-                self._tur.get().lower(),
-                tutar,
-                kategori_id,
-                self._tarih.get().strip(),
-                self._aciklama.get(),
-            )
+            islem_ekle(self._kullanici_id, tur, tutar, kategori_id, tarih, self._aciklama.get())
         except IslemHatasi as hata:
             self._mesaj_goster(str(hata))  # mesaj kullanıcıya gösterilmek için yazılmış
             return
@@ -145,8 +137,21 @@ class IslemEkrani(ctk.CTkFrame):
 
         self._tutar.delete(0, "end")
         self._aciklama.delete(0, "end")
-        self._mesaj_goster("İşlem eklendi.", hata=False)
+        uyari = self._butce_uyarisi(tur, kategori_id, tarih)
+        if uyari:
+            self._mesaj_goster(f"İşlem eklendi. {uyari}", renk=UYARI_RENGI)
+        else:
+            self._mesaj_goster("İşlem eklendi.", renk=BASARI_RENGI)
         self._listeyi_yenile()
+
+    def _butce_uyarisi(self, tur: str, kategori_id: int, tarih: str) -> Optional[str]:
+        """Gider eklendikten sonra kategorinin bütçesi aşıldıysa uyarı metni döndürür, yoksa None."""
+        if tur != "gider":
+            return None
+        try:
+            return kategori_butce_uyarisi(self._kullanici_id, kategori_id, tarih)
+        except (ButceHatasi, VeritabaniHatasi):
+            return None  # uyarı verilemese de işlem zaten kaydedildi, ekranı bozma
 
     # ---------- İşlem listesi ----------
     def _listeyi_yenile(self) -> None:
@@ -197,5 +202,5 @@ class IslemEkrani(ctk.CTkFrame):
         except VeritabaniHatasi:
             self._mesaj_goster(DB_HATA_MESAJI)
             return
-        self._mesaj_goster("İşlem silindi.", hata=False)
+        self._mesaj_goster("İşlem silindi.", renk=BASARI_RENGI)
         self._listeyi_yenile()
