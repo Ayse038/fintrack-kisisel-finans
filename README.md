@@ -1,18 +1,16 @@
 # FinTrack - Kişisel Finans Yönetim ve Analiz Sistemi
 
-Python dersi için 2 kişilik grup olarak geliştirdiğimiz bir kişisel finans takip uygulaması. Kullanıcılar gelirlerini ve giderlerini kaydedip kategorilere ayırabiliyor, bütçe limiti belirleyebiliyor ve harcamalarını grafiklerle takip edebiliyor.
+Python dersi için 2 kişilik grup olarak geliştirdiğimiz bir kişisel finans takip uygulaması. Kullanıcılar gelirlerini ve giderlerini kaydedip kategorilere ayırabiliyor, kategoriler için aylık bütçe limiti belirleyebiliyor, harcamalarını raporlar ve grafiklerle takip edip Excel ya da PDF olarak dışa aktarabiliyor.
 
 ## Özellikler
 
-- Kullanıcı kayıt ve giriş sistemi (şifreler tuzlanıp hash'lenerek saklanır, düz metin tutulmaz)
-- Gelir ve gider ekleme, silme, güncelleme
-- Harcamaları kategorilere ayırma
-- Aylık ve yıllık harcama raporları
-- Gelir-gider grafikleri
-- Bütçe limiti belirleme ve limit aşılınca uyarı verme
-- En çok harcama yapılan kategoriyi belirleme
-- Geçmiş işlemleri filtreleme
-- Raporları Excel veya PDF olarak dışa aktarma
+- **Kayıt ve giriş:** Şifreler tuzlanıp hash'lenerek saklanır, düz metin tutulmaz.
+- **İşlemler:** Gelir ve gider ekleme, silme ve listeleme. Tutar, tarih ve kategori girişte kontrol edilir.
+- **Kategoriler:** Varsayılan kategoriler hazır gelir, kullanıcı yeni kategori ekleyip silebilir. İşlemi ya da bütçesi olan kategori silinemez.
+- **Bütçe:** Gider kategorilerine aylık limit konur. Harcama limitin %80'ine ulaşınca uyarı, limit aşılınca aşım uyarısı verilir. Bütçe sekmesinde doluluk çubuklarıyla aylık durum görülür.
+- **Raporlar:** Aylık ve yıllık gelir-gider-net özeti, en çok harcama yapılan kategori, gelir-gider çubuk grafiği ve giderlerin kategori dağılımı (pasta grafik).
+- **Filtreleme:** Tarih aralığı, tür, kategori ve açıklamada arama ile geçmiş işlemleri filtreleme.
+- **Dışa aktarma:** Filtrelenen işlemleri Excel (`.xlsx`) veya PDF olarak kaydetme.
 
 ## Kullanılan Teknolojiler
 
@@ -21,7 +19,7 @@ Python dersi için 2 kişilik grup olarak geliştirdiğimiz bir kişisel finans 
 | Python 3.12 | Ana dil |
 | CustomTkinter | Arayüz |
 | SQLite3 | Veritabanı (Python ile birlikte gelir, ayrı kurulum gerekmez) |
-| pandas | Veri gruplama ve filtreleme |
+| pandas | Veri gruplama, özetleme ve filtreleme |
 | matplotlib | Grafikler |
 | openpyxl | Excel çıktısı |
 | reportlab | PDF çıktısı |
@@ -49,7 +47,15 @@ pip install -r requirements.txt
 python main.py
 ```
 
-İlk açılışta veritabanı (`fintrack.db`) kendiliğinden oluşur. Giriş ekranında önce **Kayıt Ol** sekmesinden bir kullanıcı oluşturmak gerekir.
+İlk açılışta veritabanı (`fintrack.db`) ve varsayılan kategoriler kendiliğinden oluşur. Giriş ekranında önce **Kayıt Ol** sekmesinden bir kullanıcı oluşturmak gerekir. Giriş yapınca şu sekmeler açılır:
+
+| Sekme | Ne yapar |
+|---|---|
+| İşlemler | Gelir/gider ekleme formu ve işlem listesi |
+| Bütçe | Kategori bazlı aylık limit ve harcama durumu |
+| Raporlar | Aylık/yıllık özet ve grafikler |
+| Filtreleme | İşlemleri filtreleme, Excel/PDF'e aktarma |
+| Kategoriler | Kategori ekleme ve silme |
 
 ## Testler
 
@@ -63,22 +69,37 @@ Testler geçici bir veritabanı kullanır, gerçek `fintrack.db` dosyasına doku
 
 ```
 fintrack-kisisel-finans/
-├── main.py                  # Uygulamayı başlatan tek giriş noktası
+├── main.py                    # Uygulamayı başlatan tek giriş noktası
 ├── requirements.txt
 ├── README.md
-├── data/                    # Örnek veri dosyaları
+├── data/                      # Veri klasörü
 ├── src/
-│   ├── core/                # İş mantığı
-│   │   ├── auth.py          # Kayıt ve giriş
-│   │   └── islemler.py      # Gelir/gider ekleme, silme, güncelleme, listeleme
+│   ├── core/                  # İş mantığı
+│   │   ├── auth.py            # Kayıt ve giriş
+│   │   ├── islemler.py        # Gelir/gider ekleme, silme, güncelleme, listeleme
+│   │   └── butce.py           # Aylık bütçe limitleri ve limit uyarıları
 │   ├── data/
-│   │   └── database.py      # SQLite bağlantısı ve tablolar
+│   │   ├── database.py        # SQLite bağlantısı, tablolar, varsayılan kategoriler
+│   │   └── kisi2_sorgular.py  # Raporlar için işlemleri DataFrame olarak getirir
 │   ├── utils/
-│   │   └── logger.py        # Hata ve bilgi kayıtları (logs/fintrack.log)
+│   │   ├── logger.py          # Hata ve bilgi kayıtları (logs/fintrack.log)
+│   │   └── bicimlendirme.py   # Tutarları Türkçe biçimde yazar (1.234,50 ₺)
+│   ├── raporlar.py            # Aylık/yıllık özet, en çok harcanan kategori
+│   ├── grafikler.py           # Gelir-gider ve kategori dağılımı grafikleri
+│   ├── filtreleme.py          # İşlem filtreleri (pandas maskeleri)
+│   ├── kategoriler.py         # Kategori ekleme, silme, listeleme
+│   ├── disari_aktar.py        # Excel/PDF seçimi
+│   ├── excel_aktar.py         # Excel çıktısı
+│   ├── pdf_aktar.py           # PDF çıktısı
 │   └── ui/
-│       ├── ana_pencere.py   # Ana pencere
-│       └── giris_ekrani.py  # Giriş / kayıt ekranı
-└── tests/                   # pytest testleri
+│       ├── ana_pencere.py     # Ana pencere ve sekmeler
+│       ├── giris_ekrani.py    # Giriş / kayıt ekranı
+│       ├── islem_ekrani.py    # İşlem formu ve listesi
+│       ├── butce_ekrani.py    # Bütçe ekranı
+│       ├── rapor_ekrani.py    # Rapor ve grafik ekranı
+│       ├── filtre_ekrani.py   # Filtreleme ve dışa aktarma ekranı
+│       └── kategori_ekrani.py # Kategori yönetimi ekranı
+└── tests/                     # pytest testleri
 ```
 
 `fintrack.db` ve `logs/` klasörü uygulama çalışınca oluşur, GitHub'a yüklenmez.
@@ -99,6 +120,7 @@ fintrack-kisisel-finans/
 - Tutar sıfır ya da negatifse, tarih bozuksa, kategori yoksa işlem kaydedilmez ve kullanıcıya hata mesajı gösterilir.
 - SQL sorgularında parametre (`?`) kullanılır, kullanıcı girdisi sorgu metnine eklenmez.
 - Veritabanı hatalarında işlem geri alınır (rollback), uygulama çökmez.
+- Raporlar ve bütçe hesapları döngü yerine pandas ile tüm sütun üzerinde (vektörize) yapılır.
 
 ## Ekip
 
@@ -110,15 +132,14 @@ fintrack-kisisel-finans/
 - [x] Proje iskeleti ve klasör yapısı
 - [x] Logger ve veritabanı katmanı
 - [x] Kayıt ve giriş sistemi
-- [x] Giriş ekranı ve ana pencere iskeleti
-- [x] Gelir/gider ekleme, silme, güncelleme, listeleme (arayüzsüz kısmı)
-- [x] İşlem ekranı
+- [x] Giriş ekranı ve ana pencere
+- [x] Gelir/gider ekleme, silme ve listeleme
 - [x] Kategori yönetimi
-- [x] Bütçe limiti sistemi
-- [ ] Raporlar ve grafikler
-- [ ] Filtreleme
-- [ ] Excel ve PDF dışa aktarma
-- [ ] Son düzenlemeler
+- [x] Bütçe limiti ve uyarılar
+- [x] Raporlar ve grafikler
+- [x] Filtreleme
+- [x] Excel ve PDF dışa aktarma
+- [x] Testler (pytest)
 
 ## Ders Bilgisi
 
