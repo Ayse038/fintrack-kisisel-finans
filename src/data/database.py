@@ -13,11 +13,23 @@ from src.utils.logger import get_logger
 # --- Ayarlar ---
 PROJE_KOKU: Path = Path(__file__).resolve().parents[2]
 VARSAYILAN_DB: Path = PROJE_KOKU / "fintrack.db"
+# Uygulama ilk açıldığında eklenen kategoriler: (ad, tur)
+VARSAYILAN_KATEGORILER: tuple[tuple[str, str], ...] = (
+    ("Maaş", "gelir"),
+    ("Ek Gelir", "gelir"),
+    ("Diğer Gelir", "gelir"),
+    ("Market", "gider"),
+    ("Fatura", "gider"),
+    ("Kira", "gider"),
+    ("Ulaşım", "gider"),
+    ("Eğlence", "gider"),
+    ("Sağlık", "gider"),
+    ("Diğer Gider", "gider"),
+)
 # ---------------
 
 log = get_logger(__name__)
 
-# Tablo yapısı: sütun adları değişirse bu tabloları kullanan sorgular da güncellenmelidir.
 TABLOLAR: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS kullanicilar (
@@ -98,3 +110,24 @@ def veritabani_hazirla(db_yolu: Path = VARSAYILAN_DB) -> None:
         for sorgu in TABLOLAR:
             baglanti.execute(sorgu)
     log.info("Veritabanı hazır: %s", db_yolu)
+
+
+def varsayilan_kategorileri_ekle(db_yolu: Path = VARSAYILAN_DB) -> None:
+    """Varsayılan kategorileri ekler; zaten olanlara dokunmaz (kaç kez çağrılırsa çağrılsın güvenlidir)."""
+    with baglanti_ac(db_yolu) as baglanti:
+        # INSERT OR IGNORE: UNIQUE(ad, tur) kuralına takılan satırı hata vermeden atlar
+        baglanti.executemany(
+            "INSERT OR IGNORE INTO kategoriler (ad, tur) VALUES (?, ?)", VARSAYILAN_KATEGORILER
+        )
+
+
+def kategori_secenekleri(tur: str, db_yolu: Path = VARSAYILAN_DB) -> dict[str, int]:
+    """Verilen türdeki ('gelir' ya da 'gider') kategorileri {ad: id} olarak döndürür.
+
+    Ekrandaki seçim listesi için geçici çözümdür; kategoriler.py gelince onunla değiştirilebilir.
+    """
+    with baglanti_ac(db_yolu) as baglanti:
+        satirlar = baglanti.execute(
+            "SELECT id, ad FROM kategoriler WHERE tur = ? ORDER BY ad", (tur,)
+        ).fetchall()
+    return {satir["ad"]: satir["id"] for satir in satirlar}
